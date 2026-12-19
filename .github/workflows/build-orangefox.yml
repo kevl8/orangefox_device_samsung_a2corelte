@@ -9,8 +9,8 @@ on:
         options: [orangefox, twrp]
         default: orangefox
       manifest_branch:
-        description: "Manifest branch. orangefox -> fox_9.0 ; twrp -> twrp-9.0"
-        default: "fox_9.0"
+        description: "orangefox: 11.0 or 12.1 (sync script) or fox_9.0 (old manifest); twrp: twrp-9.0"
+        default: "11.0"
 
 jobs:
   build:
@@ -43,22 +43,35 @@ jobs:
           git config --global user.email "builder@example.com"
           git config --global user.name "Recovery Builder"
 
-      - name: Sync source (3 tries, log kept)
+      - name: Sync source (log kept)
         run: |
           set -o pipefail
-          mkdir -p ~/rec "$GITHUB_WORKSPACE/out" && cd ~/rec
+          mkdir -p ~/rec "$GITHUB_WORKSPACE/out"
+          LOG="$GITHUB_WORKSPACE/out/sync.log"
+          BR="${{ inputs.manifest_branch }}"
           if [ "${{ inputs.recovery }}" = "orangefox" ]; then
-            MANIFEST=https://gitlab.com/OrangeFox/Manifest.git
+            git ls-remote --heads https://gitlab.com/OrangeFox/Manifest.git 2>&1 | tee -a "$LOG"
+            git clone --depth=1 https://gitlab.com/OrangeFox/sync.git ~/foxsync 2>&1 | tee -a "$LOG"
+            ls ~/foxsync 2>&1 | tee -a "$LOG"
+            cd ~/foxsync
+            if echo "$BR" | grep -q '^fox_'; then
+              # old-style manifest repo (fox_9.0 etc.)
+              cd ~/rec
+              repo init --depth=1 -u https://gitlab.com/OrangeFox/Manifest.git -b "$BR" 2>&1 | tee -a "$LOG"
+              repo sync --no-repo-verify -c --force-sync --no-clone-bundle --no-tags --optimized-fetch --prune -j4 2>&1 | tee -a "$LOG"
+            else
+              # official sync script: branch is e.g. 11.0 or 12.1
+              for i in 1 2 3; do
+                echo "== orangefox_sync try $i" | tee -a "$LOG"
+                if ./orangefox_sync.sh --branch "$BR" --path ~/rec 2>&1 | tee -a "$LOG"; then break; fi
+                [ "$i" = 3 ] && exit 1
+              done
+            fi
           else
-            MANIFEST=https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git
+            cd ~/rec
+            repo init --depth=1 -u https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git -b "$BR" 2>&1 | tee -a "$LOG"
+            repo sync --no-repo-verify -c --force-sync --no-clone-bundle --no-tags --optimized-fetch --prune -j4 2>&1 | tee -a "$LOG"
           fi
-          echo "manifest=$MANIFEST branch=${{ inputs.manifest_branch }}" | tee "$GITHUB_WORKSPACE/out/sync.log"
-          repo init --depth=1 -u "$MANIFEST" -b "${{ inputs.manifest_branch }}" 2>&1 | tee -a "$GITHUB_WORKSPACE/out/sync.log"
-          for i in 1 2 3; do
-            echo "== repo sync try $i" | tee -a "$GITHUB_WORKSPACE/out/sync.log"
-            if repo sync --no-repo-verify -c --force-sync --no-clone-bundle --no-tags --optimized-fetch --prune -j4 2>&1 | tee -a "$GITHUB_WORKSPACE/out/sync.log"; then break; fi
-            [ "$i" = 3 ] && exit 1
-          done
 
       - name: Place device tree
         run: |
