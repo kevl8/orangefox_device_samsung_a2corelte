@@ -71,6 +71,15 @@ jobs:
           </manifest>
           XML
               repo sync --no-repo-verify -c --force-sync --no-clone-bundle --no-tags --optimized-fetch --prune -j4 2>&1 | tee -a "$LOG"
+              # gui/theme is a git submodule (ssh URL) in OrangeFox's bootable/recovery; repo does not fetch it
+              cd ~/rec/bootable/recovery
+              C=$(git ls-tree HEAD gui/theme | awk '{print $3}')
+              echo "theme submodule pin: $C" | tee -a "$LOG"
+              rm -rf gui/theme
+              git clone https://gitlab.com/OrangeFox/misc/theme.git gui/theme 2>&1 | tee -a "$LOG"
+              (cd gui/theme && git checkout "$C" 2>&1 | tee -a "$LOG") || echo "pinned theme commit not found, using master" | tee -a "$LOG"
+              ls gui/theme | head -20 | tee -a "$LOG"
+              cd ~/rec
             else
               # official sync script: branch is e.g. 11.0 or 12.1
               for i in 1 2 3; do
