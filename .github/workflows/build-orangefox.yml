@@ -9,8 +9,8 @@ on:
         options: [orangefox, twrp]
         default: orangefox
       manifest_branch:
-        description: "orangefox: 12.1 / 14.1 / 16.0 (sync script) or fox_8.1 / fox_9.0 (old manifest); twrp: twrp-9.0"
-        default: "12.1"
+        description: "orangefox: fox_9.0 (Android 9, patched) or 12.1 (sync script); twrp: twrp-11 / twrp-12.1"
+        default: "fox_9.0"
 
 jobs:
   build:
@@ -58,6 +58,18 @@ jobs:
               # old-style manifest repo (fox_9.0 etc.)
               cd ~/rec
               repo init --depth=1 -u https://gitlab.com/OrangeFox/Manifest.git -b "$BR" 2>&1 | tee -a "$LOG"
+              # OmniROM deleted its android-9.0 branches and OrangeFox renamed vendor/recovery master -> legacy
+              mkdir -p .repo/local_manifests
+              cat > .repo/local_manifests/fix.xml <<'XML'
+          <manifest>
+            <remove-project name="android_frameworks_base" />
+            <remove-project name="android_system_core" />
+            <remove-project name="vendor/recovery" />
+            <project path="frameworks/base" name="platform/frameworks/base" remote="aosp" />
+            <project path="system/core" name="platform/system/core" remote="aosp" />
+            <project path="vendor/recovery" name="vendor/recovery" remote="fox" revision="legacy" />
+          </manifest>
+          XML
               repo sync --no-repo-verify -c --force-sync --no-clone-bundle --no-tags --optimized-fetch --prune -j4 2>&1 | tee -a "$LOG"
             else
               # official sync script: branch is e.g. 11.0 or 12.1
@@ -79,7 +91,33 @@ jobs:
           mkdir -p ~/rec/device/samsung/a2corelte
           rsync -a --exclude '.git' --exclude 'stock' --exclude 'analysis' --exclude '.github' "$GITHUB_WORKSPACE/dt/" ~/rec/device/samsung/a2corelte/
 
+      - name: Build (Android 9 inside an Ubuntu 20.04 container)
+        if: ${{ startsWith(inputs.manifest_branch, 'fox_') }}
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cat > "$GITHUB_WORKSPACE/out/build9.sh" <<'SH'
+          set -o pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq openjdk-8-jdk python2 python3 bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf lib32ncurses5-dev lib32z1-dev libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev unzip lz4 cpio file > /out/apt.log 2>&1
+          ln -sf /usr/bin/python2 /usr/bin/python
+          update-alternatives --set java /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java || true
+          update-alternatives --set javac /usr/lib/jvm/java-8-openjdk-amd64/bin/javac || true
+          cd /rec
+          export ALLOW_MISSING_DEPENDENCIES=true LC_ALL=C
+          source build/envsetup.sh > /out/envsetup.log 2>&1
+          ls vendor > /out/vendor-dirs.log 2>&1
+          lunch omni_a2corelte-eng > /out/lunch.log 2>&1
+          echo "lunch rc=$? TARGET_PRODUCT=$TARGET_PRODUCT" | tee -a /out/lunch.log
+          [ -n "$TARGET_PRODUCT" ] || { tail -40 /out/lunch.log; exit 1; }
+          mka recoveryimage -j"$(nproc)" 2>&1 | tee /out/build.log
+          [ "${PIPESTATUS[0]}" -eq 0 ] || { echo "BUILD FAILED"; exit 1; }
+          SH
+          sed -i 's/^          //' "$GITHUB_WORKSPACE/out/build9.sh"
+          docker run --rm -v "$HOME/rec:/rec" -v "$GITHUB_WORKSPACE/out:/out" ubuntu:20.04 bash /out/build9.sh
+
       - name: Build
+        if: ${{ !startsWith(inputs.manifest_branch, 'fox_') }}
         run: |
           set -o pipefail
           set +e   # Android envsetup/lunch are not errexit-safe
