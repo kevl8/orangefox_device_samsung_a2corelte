@@ -20,3 +20,10 @@
 ## Partition table (from `adb shell cat /proc/partitions`, SM-A260F)
 RECOVERY=mmcblk0p11 38912 KB, BOOT=mmcblk0p10 32768 KB, DTBO=p16 2048 KB, SYSTEM=p18 1376256 KB, VENDOR=p19 180224 KB,
 CACHE=p21 40960 KB, USERDATA=p26 ~13 GB. The first OrangeFox 12.1 build is 36.6 MB, which fits RECOVERY (39.8 MB) with ~3 MB spare.
+
+## Update: the phone runs H-KERNEL, not the stock kernel
+The installer you supplied (H-VENDOR A2 CORE v1.2, "by FAISAL") flashes **H-KERNEL V-1 (3.18.91)** to BOOT and replaces VENDOR,
+for an Android 10 ARM32 GSI. `twrp_hotfix` also uses H-KERNEL (differs from boot.img's kernel by 2 bytes). My first build used the
+*older stock* kernel + 2-DTB dt.img (firmware SRPSB19D014) and the phone refused it. `prebuilt/kernel` and `prebuilt/dt.img`
+are now taken from the H-KERNEL boot.img (1 DTB, rev00, identical to the one in twrp_hotfix). UNTESTED.
+Reference images: `stock_hkernel/boot_hkernel.img`, `stock_hkernel/twrp_hotfix_recovery.img` (Omni 9, arm64 userspace).
