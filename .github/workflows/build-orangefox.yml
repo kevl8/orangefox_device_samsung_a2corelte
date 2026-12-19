@@ -86,15 +86,15 @@ jobs:
           cd ~/rec
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
-          OUT="$GITHUB_WORKSPACE/out"
-          source build/envsetup.sh > "$OUT/envsetup.log" 2>&1
-          echo "envsetup rc=$?" | tee -a "$OUT/envsetup.log"
-          ls vendor | tee "$OUT/vendor-dirs.log"
+          LOGD="$GITHUB_WORKSPACE/out"
+          source build/envsetup.sh > "$LOGD/envsetup.log" 2>&1
+          echo "envsetup rc=$?" | tee -a "$LOGD/envsetup.log"
+          ls vendor | tee "$LOGD/vendor-dirs.log"; ls build/make/target/product | tee "$LOGD/product-files.log"
           if [ "${{ inputs.recovery }}" = "orangefox" ]; then T=fox_a2corelte; else T=twrp_a2corelte; fi
-          lunch "$T-eng" > "$OUT/lunch.log" 2>&1
-          echo "lunch rc=$? TARGET_PRODUCT=$TARGET_PRODUCT" | tee -a "$OUT/lunch.log"
-          [ -n "$TARGET_PRODUCT" ] || { tail -40 "$OUT/lunch.log"; exit 1; }
-          mka recoveryimage -j"$(nproc)" 2>&1 | tee "$OUT/build.log"
+          lunch "$T-eng" > "$LOGD/lunch.log" 2>&1
+          echo "lunch rc=$? TARGET_PRODUCT=$TARGET_PRODUCT" | tee -a "$LOGD/lunch.log"
+          [ -n "$TARGET_PRODUCT" ] || { tail -40 "$LOGD/lunch.log"; exit 1; }
+          mka recoveryimage -j"$(nproc)" 2>&1 | tee "$LOGD/build.log"
           test -f out/target/product/a2corelte/recovery.img || exit 1
 
       - name: Collect output
