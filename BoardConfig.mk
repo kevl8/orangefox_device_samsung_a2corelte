@@ -55,12 +55,8 @@ TW_EXTRA_LANGUAGES := true
 TW_USE_NEW_MINADBD := true
 TARGET_USES_LOGD := true
 
-# OrangeFox (UNTESTED; verify variable names against the chosen fox_* branch)
+# OrangeFox (UNTESTED; variable names follow the 12.1 branch, FOX_VERSION is obsolete there)
 OF_MAINTAINER := kevl8
-FOX_VERSION := R0
+FOX_MAINTAINER_PATCH_VERSION := 1
 OF_SCREEN_H := 960
 OF_STATUS_H := 40
-OF_USE_GREEN_LED := 0
-FOX_USE_BASH_SHELL := 1
-FOX_ASH_IS_BASH := 1
-OF_NO_TREBLE_COMPATIBILITY_CHECK := 1
