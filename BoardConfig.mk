@@ -39,6 +39,7 @@ TARGET_COPY_OUT_VENDOR := vendor
 # TWRP
 RECOVERY_VARIANT := twrp
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery/root/etc/twrp.fstab
+TW_THEME := portrait_hdpi   # OrangeFox ships no portrait_mdpi ui.xml; hdpi scales down
 TARGET_SCREEN_WIDTH := 540
 TARGET_SCREEN_HEIGHT := 960
 TARGET_RECOVERY_PIXEL_FORMAT := "RGBX_8888"      # TODO verify on device
