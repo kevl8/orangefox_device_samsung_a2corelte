@@ -5,15 +5,12 @@ jobs:
   probe:
     runs-on: ubuntu-22.04
     steps:
-      - name: List remote branches and the fox_9.0 manifest
+      - name: Inspect the fox_9.0 manifest includes
         run: |
-          echo "== vendor/recovery heads"; git ls-remote --heads https://gitlab.com/OrangeFox/vendor/recovery.git | sed 's|.*refs/heads/||' | tr '\n' ' '; echo
-          echo "== omnirom frameworks_base heads (android-*)"; git ls-remote --heads https://github.com/omnirom/android_frameworks_base.git | sed 's|.*refs/heads/||' | grep -E "android-(8|9|10)" | tr '\n' ' '; echo
-          echo "== omnirom system_core heads (android-*)"; git ls-remote --heads https://github.com/omnirom/android_system_core.git | sed 's|.*refs/heads/||' | grep -E "android-(8|9|10)" | tr '\n' ' '; echo
-          echo "== twrp minimal manifest heads"; git ls-remote --heads https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git | sed 's|.*refs/heads/||' | tr '\n' ' '; echo
-          echo "== omnirom frameworks_base ALL heads"; git ls-remote --heads https://github.com/omnirom/android_frameworks_base.git | sed 's|.*refs/heads/||' | tr '\n' ' '; echo
           git clone -q --depth=1 -b fox_9.0 https://gitlab.com/OrangeFox/Manifest.git /tmp/m
-          echo "== fox_9.0 manifest: non-aosp bits"; grep -n -E "<remote|<default|remote=\"(omnirom|fox)|OrangeFox|vendor/recovery|twrp|omni" /tmp/m/default.xml | head -40
-          echo "== manifest files"; ls /tmp/m; wc -l /tmp/m/default.xml
-          echo "== vendor/recovery legacy branch README"; git clone -q --depth=1 -b legacy https://gitlab.com/OrangeFox/vendor/recovery.git /tmp/vr && ls /tmp/vr | head -30 && head -30 /tmp/vr/README.md 2>/dev/null
-          echo "== sync legacy WARNING"; git clone -q --depth=1 https://gitlab.com/OrangeFox/sync.git /tmp/s && cat /tmp/s/legacy/WARNING.txt | head -30
+          cd /tmp/m
+          for f in omni-default.xml fox.xml remove.xml remove-minimal.xml twrp-extras.xml omni-aosp.xml; do
+            echo "##### $f ($(wc -l < $f) lines)"
+            grep -n -E "frameworks/base|system/core|vendor/recovery|<remote|<default|<include|bootable/recovery|android_frameworks_base|android_system_core" $f | head -25
+          done
+          echo "##### fox.xml full"; head -60 fox.xml
