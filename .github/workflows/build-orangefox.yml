@@ -103,8 +103,10 @@ jobs:
           ln -sf /usr/bin/python2 /usr/bin/python
           update-alternatives --set java /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java || true
           update-alternatives --set javac /usr/lib/jvm/java-8-openjdk-amd64/bin/javac || true
+          git config --global --add safe.directory '*'
           cd /rec
           export ALLOW_MISSING_DEPENDENCIES=true LC_ALL=C
+          { echo "== gui"; ls bootable/recovery/gui | head -40; echo "== gui/theme"; ls bootable/recovery/gui/theme 2>&1 | head -20; echo "== themes elsewhere"; find bootable vendor -maxdepth 4 -name 'ui.xml' 2>/dev/null | head -10; echo "== Android.mk 170-200"; sed -n 170,200p bootable/recovery/gui/Android.mk; } > /out/themes.log 2>&1
           source build/envsetup.sh > /out/envsetup.log 2>&1
           ls vendor > /out/vendor-dirs.log 2>&1
           lunch omni_a2corelte-eng > /out/lunch.log 2>&1
