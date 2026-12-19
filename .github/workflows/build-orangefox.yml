@@ -82,14 +82,20 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
+          set +e   # Android envsetup/lunch are not errexit-safe
           cd ~/rec
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
-          source build/envsetup.sh
+          OUT="$GITHUB_WORKSPACE/out"
+          source build/envsetup.sh > "$OUT/envsetup.log" 2>&1
+          echo "envsetup rc=$?" | tee -a "$OUT/envsetup.log"
+          ls vendor | tee "$OUT/vendor-dirs.log"
           if [ "${{ inputs.recovery }}" = "orangefox" ]; then T=fox_a2corelte; else T=twrp_a2corelte; fi
-          ls vendor | tee "$GITHUB_WORKSPACE/out/vendor-dirs.log"
-          lunch "$T-eng" > "$GITHUB_WORKSPACE/out/lunch.log" 2>&1 || { cat "$GITHUB_WORKSPACE/out/lunch.log"; exit 1; }
-          mka recoveryimage -j"$(nproc)" 2>&1 | tee "$GITHUB_WORKSPACE/out/build.log"
+          lunch "$T-eng" > "$OUT/lunch.log" 2>&1
+          echo "lunch rc=$? TARGET_PRODUCT=$TARGET_PRODUCT" | tee -a "$OUT/lunch.log"
+          [ -n "$TARGET_PRODUCT" ] || { tail -40 "$OUT/lunch.log"; exit 1; }
+          mka recoveryimage -j"$(nproc)" 2>&1 | tee "$OUT/build.log"
+          test -f out/target/product/a2corelte/recovery.img || exit 1
 
       - name: Collect output
         if: always()
