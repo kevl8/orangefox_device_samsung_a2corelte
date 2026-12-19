@@ -30,7 +30,7 @@ jobs:
           sudo fallocate -l 8G /mnt/swapfile && sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile && sudo swapon /mnt/swapfile
           df -h /
 
-      - name: Install build dependencies (Android 9 era: JDK 8 + python2)
+      - name: "Install build dependencies (Android 9 era, JDK 8 and python2)"
         run: |
           sudo apt-get update
           sudo apt-get install -y openjdk-8-jdk python2 bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf lib32ncurses-dev lib32z1-dev libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev unzip python3 lz4 cpio
