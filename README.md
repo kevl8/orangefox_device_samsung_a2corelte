@@ -12,7 +12,11 @@
 - Panel backlight: `/sys/class/backlight/panel0-backlight/brightness`. No vbmeta in the images.
 
 ## TODO (needs device or more data)
-1. Real partition sizes (`cat /proc/partitions`, or the PIT) -> BOARD_RECOVERYIMAGE_PARTITION_SIZE.
+1. DONE: RECOVERY partition is 38912 KB (39,845,888 bytes), BOOT is 32768 KB; measured on the device.
 2. Pixel format, max brightness, MTP/ADB behaviour: verify by testing.
 3. FDE decryption (Trustonic/mdfpp keymaster) may not work; needs testing.
 4. Build with the TWRP (or OrangeFox) minimal manifest, then flash with Odin (AP slot).
+
+## Partition table (from `adb shell cat /proc/partitions`, SM-A260F)
+RECOVERY=mmcblk0p11 38912 KB, BOOT=mmcblk0p10 32768 KB, DTBO=p16 2048 KB, SYSTEM=p18 1376256 KB, VENDOR=p19 180224 KB,
+CACHE=p21 40960 KB, USERDATA=p26 ~13 GB. The first OrangeFox 12.1 build is 36.6 MB, which fits RECOVERY (39.8 MB) with ~3 MB spare.

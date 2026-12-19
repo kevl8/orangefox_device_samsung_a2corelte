@@ -27,7 +27,8 @@ BOARD_KERNEL_CMDLINE := androidboot.selinux=permissive
 TARGET_PREBUILT_KERNEL := $(DEVICE_PATH)/prebuilt/kernel
 
 # Partitions: TODO - exact sizes must come from the device (cat /proc/partitions)
-BOARD_RECOVERYIMAGE_PARTITION_SIZE := 33554432   # PLACEHOLDER 32 MB: verify with cat /proc/partitions
+BOARD_RECOVERYIMAGE_PARTITION_SIZE := 39845888   # RECOVERY = mmcblk0p11 = 38912 KB (verified from /proc/partitions on the device)
+BOARD_BOOTIMAGE_PARTITION_SIZE := 33554432        # BOOT = mmcblk0p10 = 32768 KB
 BOARD_FLASH_BLOCK_SIZE := 131072
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true
