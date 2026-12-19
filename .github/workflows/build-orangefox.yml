@@ -106,7 +106,7 @@ jobs:
           git config --global --add safe.directory '*'
           cd /rec
           export ALLOW_MISSING_DEPENDENCIES=true LC_ALL=C
-          { echo "== gui"; ls bootable/recovery/gui | head -40; echo "== gui/theme"; ls bootable/recovery/gui/theme 2>&1 | head -20; echo "== themes elsewhere"; find bootable vendor -maxdepth 4 -name 'ui.xml' 2>/dev/null | head -10; echo "== Android.mk 170-200"; sed -n 170,200p bootable/recovery/gui/Android.mk; } > /out/themes.log 2>&1
+          { echo "== gui"; ls bootable/recovery/gui | head -40; echo "== gui/theme"; ls bootable/recovery/gui/theme 2>&1 | head -20; echo "== themes elsewhere"; find bootable vendor -maxdepth 4 -name 'ui.xml' 2>/dev/null | head -10; echo "== Android.mk 170-200"; sed -n 150,200p bootable/recovery/gui/Android.mk; echo "== recovery top"; ls bootable/recovery | head -60; echo "== all theme dirs"; find bootable/recovery -maxdepth 4 -type d -name '*_*dpi*' | head -20; echo "== git remote/branch"; git -C bootable/recovery log --oneline -1; git -C bootable/recovery branch -a | head -5; } 2>&1 | tee /out/themes.log
           source build/envsetup.sh > /out/envsetup.log 2>&1
           ls vendor > /out/vendor-dirs.log 2>&1
           lunch omni_a2corelte-eng > /out/lunch.log 2>&1
