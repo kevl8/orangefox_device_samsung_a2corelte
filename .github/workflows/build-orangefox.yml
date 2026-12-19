@@ -1,14 +1,16 @@
-name: Build OrangeFox (a2corelte)
+name: Build recovery (a2corelte)
 
 on:
   workflow_dispatch:
     inputs:
+      recovery:
+        description: "Which recovery to build: twrp (smaller source, recommended first) or orangefox"
+        type: choice
+        options: [twrp, orangefox]
+        default: twrp
       manifest_branch:
-        description: "OrangeFox manifest branch (old Android 8.1/9 device: fox_9.0)"
-        default: "fox_9.0"
-      lunch_target:
-        description: "Product to build: fox_a2corelte (OrangeFox) or twrp_a2corelte (TWRP)"
-        default: "fox_a2corelte"
+        description: "Manifest branch. twrp -> twrp-9.0 ; orangefox -> fox_9.0"
+        default: "twrp-9.0"
 
 jobs:
   build:
@@ -28,11 +30,10 @@ jobs:
           sudo fallocate -l 8G /mnt/swapfile && sudo chmod 600 /mnt/swapfile && sudo mkswap /mnt/swapfile && sudo swapon /mnt/swapfile
           df -h /
 
-      - name: Install build dependencies (Android 9 era needs JDK 8 + python2)
+      - name: Install build dependencies (Android 9 era: JDK 8 + python2)
         run: |
           sudo apt-get update
-          sudo apt-get install -y openjdk-8-jdk python2 bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf lib32ncurses-dev lib32z1-dev libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev unzip python3 python-is-python3 lz4 cpio
-          sudo ln -sf /usr/bin/python2 /usr/local/bin/python2 || true
+          sudo apt-get install -y openjdk-8-jdk python2 bc bison build-essential ccache curl flex g++-multilib gcc-multilib git gnupg gperf lib32ncurses-dev lib32z1-dev libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev unzip python3 lz4 cpio
           sudo update-alternatives --set java /usr/lib/jvm/java-8-openjdk-amd64/jre/bin/java || true
           sudo update-alternatives --set javac /usr/lib/jvm/java-8-openjdk-amd64/bin/javac || true
           mkdir -p ~/bin
@@ -40,40 +41,50 @@ jobs:
           chmod a+x ~/bin/repo
           echo "$HOME/bin" >> "$GITHUB_PATH"
           git config --global user.email "builder@example.com"
-          git config --global user.name "Fox Builder"
+          git config --global user.name "Recovery Builder"
 
-      - name: Sync OrangeFox source
+      - name: Sync source (3 tries, log kept)
         run: |
-          mkdir -p ~/fox && cd ~/fox
-          repo init --depth=1 -u https://gitlab.com/OrangeFox/Manifest.git -b "${{ inputs.manifest_branch }}"
-          repo sync --no-repo-verify -c --force-sync --no-clone-bundle --no-tags --optimized-fetch --prune -j4
+          set -o pipefail
+          mkdir -p ~/rec "$GITHUB_WORKSPACE/out" && cd ~/rec
+          if [ "${{ inputs.recovery }}" = "orangefox" ]; then
+            MANIFEST=https://gitlab.com/OrangeFox/Manifest.git
+          else
+            MANIFEST=https://github.com/minimal-manifest-twrp/platform_manifest_twrp_aosp.git
+          fi
+          echo "manifest=$MANIFEST branch=${{ inputs.manifest_branch }}" | tee "$GITHUB_WORKSPACE/out/sync.log"
+          repo init --depth=1 -u "$MANIFEST" -b "${{ inputs.manifest_branch }}" 2>&1 | tee -a "$GITHUB_WORKSPACE/out/sync.log"
+          for i in 1 2 3; do
+            echo "== repo sync try $i" | tee -a "$GITHUB_WORKSPACE/out/sync.log"
+            if repo sync --no-repo-verify -c --force-sync --no-clone-bundle --no-tags --optimized-fetch --prune -j4 2>&1 | tee -a "$GITHUB_WORKSPACE/out/sync.log"; then break; fi
+            [ "$i" = 3 ] && exit 1
+          done
 
       - name: Place device tree
         run: |
-          mkdir -p ~/fox/device/samsung/a2corelte
-          rsync -a --exclude '.git' --exclude 'stock' --exclude 'analysis' --exclude '.github' "$GITHUB_WORKSPACE/dt/" ~/fox/device/samsung/a2corelte/
+          mkdir -p ~/rec/device/samsung/a2corelte
+          rsync -a --exclude '.git' --exclude 'stock' --exclude 'analysis' --exclude '.github' "$GITHUB_WORKSPACE/dt/" ~/rec/device/samsung/a2corelte/
 
       - name: Build
         run: |
-          cd ~/fox
+          set -o pipefail
+          cd ~/rec
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
-          export FOX_BUILD_DEVICE=a2corelte
           source build/envsetup.sh
-          lunch "${{ inputs.lunch_target }}-eng"
-          mka recoveryimage -j"$(nproc)" 2>&1 | tee ~/build.log
+          if [ "${{ inputs.recovery }}" = "orangefox" ]; then T=fox_a2corelte; else T=twrp_a2corelte; fi
+          lunch "$T-eng"
+          mka recoveryimage -j"$(nproc)" 2>&1 | tee "$GITHUB_WORKSPACE/out/build.log"
 
       - name: Collect output
         if: always()
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/out"
-          cp ~/build.log "$GITHUB_WORKSPACE/out/" 2>/dev/null || true
-          find ~/fox/out/target/product/a2corelte -maxdepth 1 \( -name 'recovery.img' -o -name 'OrangeFox*' \) -exec cp {} "$GITHUB_WORKSPACE/out/" \; 2>/dev/null || true
+          find ~/rec/out/target/product/a2corelte -maxdepth 1 \( -name 'recovery.img' -o -name 'OrangeFox*' -o -name '*.zip' \) -exec cp {} "$GITHUB_WORKSPACE/out/" \; 2>/dev/null || true
           ls -la "$GITHUB_WORKSPACE/out"
 
-      - name: Upload artifacts
+      - name: Upload artifacts (image + logs)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: a2corelte-recovery-and-log
+          name: a2corelte-${{ inputs.recovery }}
           path: out/*
