@@ -1,0 +1,20 @@
+name: Probe sources
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Find where OrangeFox themes come from
+        run: |
+          git clone -q --depth=1 -b fox_9.0 https://gitlab.com/OrangeFox/Manifest.git /tmp/m
+          echo "##### Manifest README"; cat /tmp/m/README.md | head -80
+          git clone -q --depth=1 https://gitlab.com/OrangeFox/sync.git /tmp/s
+          echo "##### sync script: theme/gui/submodule mentions"; grep -n -i -E "theme|submodule|gui" /tmp/s/orangefox_sync.sh | head -30
+          echo "##### vendor/recovery legacy: theme mentions"
+          git clone -q --depth=1 -b legacy https://gitlab.com/OrangeFox/vendor/recovery.git /tmp/vr
+          grep -rn -i "gui/theme\|misc/theme" /tmp/vr --include=*.sh --include=*.txt --include=*.md 2>/dev/null | head -10
+          echo "##### bootable/recovery fox_9.0 .gitmodules"
+          git clone -q --depth=1 -b fox_9.0 https://gitlab.com/OrangeFox/bootable/recovery.git /tmp/br 2>&1 | tail -2; cat /tmp/br/.gitmodules 2>/dev/null; ls /tmp/br/gui | head -5; ls -d /tmp/br/gui/theme 2>&1
+          echo "##### misc/theme branches"
+          git ls-remote --heads https://gitlab.com/OrangeFox/misc/theme.git | sed 's|.*refs/heads/||' | tr '\n' ' '
