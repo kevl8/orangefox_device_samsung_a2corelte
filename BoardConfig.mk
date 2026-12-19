@@ -9,7 +9,7 @@ TARGET_NO_RADIOIMAGE := true
 
 # Userspace is 32-bit ARM (zygote32, no lib64); the kernel is an arm64 Image (3.18.91)
 TARGET_ARCH := arm
-TARGET_ARCH_VARIANT := armv7-a-neon
+TARGET_ARCH_VARIANT := armv8-a   # Android 12 requires armv8-a for 32-bit ARM too
 TARGET_CPU_ABI := armeabi-v7a
 TARGET_CPU_ABI2 := armeabi
 TARGET_CPU_VARIANT := cortex-a53
