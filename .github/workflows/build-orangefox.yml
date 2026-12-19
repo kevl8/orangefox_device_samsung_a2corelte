@@ -87,7 +87,8 @@ jobs:
           export LC_ALL=C
           source build/envsetup.sh
           if [ "${{ inputs.recovery }}" = "orangefox" ]; then T=fox_a2corelte; else T=twrp_a2corelte; fi
-          lunch "$T-eng"
+          ls vendor | tee "$GITHUB_WORKSPACE/out/vendor-dirs.log"
+          lunch "$T-eng" > "$GITHUB_WORKSPACE/out/lunch.log" 2>&1 || { cat "$GITHUB_WORKSPACE/out/lunch.log"; exit 1; }
           mka recoveryimage -j"$(nproc)" 2>&1 | tee "$GITHUB_WORKSPACE/out/build.log"
 
       - name: Collect output
