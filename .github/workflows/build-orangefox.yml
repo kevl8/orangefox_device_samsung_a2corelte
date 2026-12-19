@@ -100,7 +100,14 @@ jobs:
       - name: Collect output
         if: always()
         run: |
-          find ~/rec/out/target/product/a2corelte -maxdepth 1 \( -name 'recovery.img' -o -name 'OrangeFox*' -o -name '*.zip' \) -exec cp {} "$GITHUB_WORKSPACE/out/" \; 2>/dev/null || true
+          P=~/rec/out/target/product/a2corelte
+          find "$P" -maxdepth 1 \( -name 'recovery.img' -o -name 'OrangeFox*' -o -name '*.zip' \) -exec cp {} "$GITHUB_WORKSPACE/out/" \; 2>/dev/null || true
+          # Samsung layout: dt.img + SEANDROIDENFORCE, then an Odin-ready tar
+          F=$(ls "$P"/OrangeFox-*.img "$P"/recovery.img 2>/dev/null | head -1)
+          if [ -n "$F" ]; then
+            python3 "$GITHUB_WORKSPACE/dt/tools/samsung_finalize.py" "$F" "$GITHUB_WORKSPACE/dt/prebuilt/dt.img" "$GITHUB_WORKSPACE/out/recovery.img" || true
+            (cd "$GITHUB_WORKSPACE/out" && tar -H ustar -c recovery.img > OrangeFox-a2corelte-odin.tar && ls -la OrangeFox-a2corelte-odin.tar) || true
+          fi
           ls -la "$GITHUB_WORKSPACE/out"
 
       - name: Upload artifacts (image + logs)
