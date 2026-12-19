@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       recovery:
-        description: "Which recovery to build: twrp (smaller source, recommended first) or orangefox"
+        description: "Which recovery to build"
         type: choice
-        options: [twrp, orangefox]
-        default: twrp
+        options: [orangefox, twrp]
+        default: orangefox
       manifest_branch:
-        description: "Manifest branch. twrp -> twrp-9.0 ; orangefox -> fox_9.0"
-        default: "twrp-9.0"
+        description: "Manifest branch. orangefox -> fox_9.0 ; twrp -> twrp-9.0"
+        default: "fox_9.0"
 
 jobs:
   build:
